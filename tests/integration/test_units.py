@@ -1,6 +1,7 @@
 import os.path
 
 import numpy.testing as npt
+import pandas as pd
 import pyam
 import pytest
 from openscm_units import unit_registry
@@ -236,3 +237,24 @@ def test_reclassify_co2_ar6_sum():
         )
 
         npt.assert_allclose(original_eni_oth_waste, new_eni)
+
+
+def test_reclassify_co2_ar6_without_energy_and_industrial_processes():
+    # Without Emissions|CO2|Energy and Industrial Processes there is nothing to add
+    # Waste to, so the scenario must be left as it is (rather than given an
+    # Energy and Industrial Processes variable that holds Waste alone)
+    inp = IamDataFrame(
+        pd.DataFrame(
+            [
+                ["m", "s", "World", "Emissions|CO2", "Mt CO2/yr", 40000, 30000],
+                ["m", "s", "World", "Emissions|CO2|AFOLU", "Mt CO2/yr", 4000, 3000],
+                ["m", "s", "World", "Emissions|CO2|Energy", "Mt CO2/yr", 34000, 25000],
+                ["m", "s", "World", "Emissions|CO2|Waste", "Mt CO2/yr", 300, 200],
+            ],
+            columns=pyam.IAMC_IDX + [2015, 2050],
+        )
+    )
+
+    obs = reclassify_waste_and_other_co2_ar6(inp)
+
+    assert_iamframe_equal(obs, inp)

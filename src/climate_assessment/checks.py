@@ -765,6 +765,12 @@ def reclassify_waste_and_other_co2_ar6(df: IamDataFrame) -> IamDataFrame:
             "Emissions|CO2|Product Use",
         ]
     ).index
+    # only scenarios that report Energy and Industrial Processes can have these
+    # sectors added to it: without it, the new variable would hold the reclassified
+    # sectors alone (and check_reported_co2 would then drop Emissions|CO2)
+    df_change_scenarios = df_change_scenarios.intersection(
+        df.filter(variable="Emissions|CO2|Energy and Industrial Processes").index
+    )
     # dataframe with scenarios that DO need changes
     df_change = df.filter(index=df_change_scenarios, keep=True)
     df_change.exclude = False
